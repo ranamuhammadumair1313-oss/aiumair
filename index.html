@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Umair AI</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0d0d0d;
+      color: #ececec;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ─── HEADER ─── */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 24px;
+      border-bottom: 1px solid #2a2a2a;
+      background: #111;
+    }
+    .logo {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: #10a37f;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 16px; color: white;
+    }
+    header h1 { font-size: 17px; font-weight: 600; color: #fff; }
+    .model-badge {
+      margin-left: auto;
+      font-size: 12px;
+      color: #888;
+      background: #1e1e1e;
+      border: 1px solid #333;
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+
+    /* ─── SIDEBAR (optional - hidden on mobile) ─── */
+    .layout { display: flex; flex: 1; overflow: hidden; }
+
+    .sidebar {
+      width: 240px;
+      background: #111;
+      border-right: 1px solid #2a2a2a;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .new-chat-btn {
+      background: #10a37f;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 14px;
+      cursor: pointer;
+      font-weight: 500;
+      width: 100%;
+      transition: background 0.2s;
+    }
+    .new-chat-btn:hover { background: #0d8a6b; }
+    .sidebar-label {
+      font-size: 11px;
+      color: #555;
+      margin-top: 12px;
+      padding: 0 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .chat-history-item {
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #aaa;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-history-item:hover { background: #1e1e1e; color: #fff; }
+
+    /* ─── MAIN CHAT AREA ─── */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      scroll-behavior: smooth;
+    }
+    #chat-messages::-webkit-scrollbar { width: 6px; }
+    #chat-messages::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+
+    /* ─── WELCOME SCREEN ─── */
+    #welcome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      gap: 16px;
+      padding: 40px 20px;
+    }
+    #welcome .big-logo {
+      width: 60px; height: 60px;
+      border-radius: 50%;
+      background: #10a37f;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; font-weight: 700; color: white;
+    }
+    #welcome h2 { font-size: 22px; font-weight: 600; color: #fff; }
+    #welcome p { font-size: 14px; color: #777; text-align: center; max-width: 400px; }
+    .suggestion-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 8px;
+    }
+    .chip {
+      background: #1a1a1a;
+      border: 1px solid #2e2e2e;
+      color: #bbb;
+      border-radius: 20px;
+      padding: 8px 16px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .chip:hover { background: #222; color: #fff; border-color: #10a37f; }
+
+    /* ─── MESSAGES ─── */
+    .message-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      max-width: 800px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .message-row.user { flex-direction: row-reverse; }
+
+    .avatar {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; color: white;
+    }
+    .avatar.ai { background: #10a37f; }
+    .avatar.user-av { background: #6366f1; }
+
+    .bubble {
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 12px;
+      padding: 12px 16px;
+      max-width: 80%;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #e0e0e0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .message-row.user .bubble {
+      background: #10a37f22;
+      border-color: #10a37f44;
+      color: #e8f5f1;
+    }
+
+    /* ─── TYPING INDICATOR ─── */
+    .typing-dots {
+      display: flex; gap: 4px; align-items: center; padding: 4px 0;
+    }
+    .typing-dots span {
+      width: 6px; height: 6px;
+      background: #10a37f;
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.7); opacity: 0.5; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* ─── INPUT AREA ─── */
+    .input-area {
+      padding: 16px 20px 20px;
+      border-top: 1px solid #1e1e1e;
+      background: #0d0d0d;
+    }
+    .input-wrapper {
+      max-width: 800px;
+      margin: 0 auto;
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      background: #1a1a1a;
+      border: 1px solid #2e2e2e;
+      border-radius: 12px;
+      padding: 8px 12px;
+      transition: border-color 0.2s;
+    }
+    .input-wrapper:focus-within { border-color: #10a37f66; }
+
+    #user-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #eee;
+      font-size: 14px;
+      font-family: inherit;
+      resize: none;
+      min-height: 24px;
+      max-height: 160px;
+      line-height: 1.6;
+      padding: 4px 0;
+    }
+    #user-input::placeholder { color: #555; }
+
+    #send-btn {
+      background: #10a37f;
+      border: none;
+      border-radius: 8px;
+      width: 36px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s, transform 0.1s;
+    }
+    #send-btn:hover { background: #0d8a6b; }
+    #send-btn:active { transform: scale(0.94); }
+    #send-btn svg { width: 16px; height: 16px; fill: white; }
+    #send-btn:disabled { background: #333; cursor: not-allowed; }
+
+    .input-hint {
+      text-align: center;
+      font-size: 11px;
+      color: #444;
+      margin-top: 8px;
+      max-width: 800px;
+      margin-left: auto; margin-right: auto;
+    }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 640px) {
+      .sidebar { display: none; }
+      #chat-messages { padding: 16px 12px; }
+      .bubble { max-width: 92%; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">U</div>
+    <h1>Umair AI</h1>
+    <span class="model-badge">claude-sonnet-4</span>
+  </header>
+
+  <div class="layout">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <button class="new-chat-btn" onclick="newChat()">+ Nई Chat</button>
+      <div class="sidebar-label">Recent</div>
+      <div class="chat-history-item">Python code help</div>
+      <div class="chat-history-item">Urdu mein essay</div>
+      <div class="chat-history-item">Recipe ideas</div>
+    </div>
+
+    <!-- Main -->
+    <div class="main">
+
+      <!-- Welcome Screen -->
+      <div id="welcome">
+        <div class="big-logo">U</div>
+        <h2>Umair AI ko Salam!</h2>
+        <p>Main har sawaal ka jawab dene ke liye tayyar hoon. Urdu ya English mein baat karein.</p>
+        <div class="suggestion-chips">
+          <div class="chip" onclick="quickSend('Mujhe Python seekhna hai, kahan se shuru karun?')">Python sikhna hai</div>
+          <div class="chip" onclick="quickSend('Meri Urdu mein ek motivational story likho')">Motivational story</div>
+          <div class="chip" onclick="quickSend('Chicken biryani ki recipe batao')">Biryani recipe</div>
+          <div class="chip" onclick="quickSend('Mujhe apni website banana hai, kya chahiye hoga?')">Website banana hai</div>
+        </div>
+      </div>
+
+      <div id="chat-messages" style="display:none;"></div>
+
+      <!-- Input -->
+      <div class="input-area">
+        <div class="input-wrapper">
+          <textarea id="user-input" rows="1" placeholder="Koi bhi sawaal poochein..."></textarea>
+          <button id="send-btn" onclick="sendMessage()" title="Send">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+            </svg>
+          </button>
+        </div>
+        <div class="input-hint">Umair AI galtiyan kar sakta hai. Zaroori info verify zaroor karein.</div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // ─────────────────────────────────────────────
+    // ⚠️  APNI API KEY YAHAN DAALEIN
+    // GitHub pe upload karne se pehle is key ko
+    // environment variable mein le jaayein!
+    // ─────────────────────────────────────────────
+    const API_KEY = "YOUR_ANTHROPIC_API_KEY_HERE";
+
+    const messagesDiv = document.getElementById('chat-messages');
+    const welcomeDiv  = document.getElementById('welcome');
+    const inputEl     = document.getElementById('user-input');
+    const sendBtn     = document.getElementById('send-btn');
+
+    let conversationHistory = [];
+    let isLoading = false;
+
+    // Auto-resize textarea
+    inputEl.addEventListener('input', () => {
+      inputEl.style.height = 'auto';
+      inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + 'px';
+    });
+
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    function quickSend(text) {
+      inputEl.value = text;
+      sendMessage();
+    }
+
+    function showChat() {
+      welcomeDiv.style.display = 'none';
+      messagesDiv.style.display = 'flex';
+    }
+
+    function addUserMessage(text) {
+      showChat();
+      const row = document.createElement('div');
+      row.className = 'message-row user';
+      row.innerHTML = `
+        <div class="avatar user-av">A</div>
+        <div class="bubble">${escapeHtml(text)}</div>
+      `;
+      messagesDiv.appendChild(row);
+      scrollToBottom();
+    }
+
+    function addAIMessage(text) {
+      const row = document.createElement('div');
+      row.className = 'message-row';
+      row.innerHTML = `
+        <div class="avatar ai">U</div>
+        <div class="bubble">${escapeHtml(text)}</div>
+      `;
+      messagesDiv.appendChild(row);
+      scrollToBottom();
+    }
+
+    function addTypingIndicator() {
+      const row = document.createElement('div');
+      row.className = 'message-row';
+      row.id = 'typing-row';
+      row.innerHTML = `
+        <div class="avatar ai">U</div>
+        <div class="bubble">
+          <div class="typing-dots">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+      `;
+      messagesDiv.appendChild(row);
+      scrollToBottom();
+    }
+
+    function removeTypingIndicator() {
+      const el = document.getElementById('typing-row');
+      if (el) el.remove();
+    }
+
+    function scrollToBottom() {
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/\n/g, '<br>');
+    }
+
+    async function sendMessage() {
+      const text = inputEl.value.trim();
+      if (!text || isLoading) return;
+
+      isLoading = true;
+      sendBtn.disabled = true;
+      inputEl.value = '';
+      inputEl.style.height = 'auto';
+
+      addUserMessage(text);
+
+      conversationHistory.push({ role: 'user', content: text });
+
+      addTypingIndicator();
+
+      try {
+        const response = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': API_KEY,
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true'
+          },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            max_tokens: 1024,
+            system: 'Aap Umair AI hain — ek helpful, friendly AI assistant. Aap Urdu aur English dono mein jawab de sakte hain. Jis zaban mein user baat kare, usi mein jawab dein. Hamesha clear, helpful aur respectful rahein.',
+            messages: conversationHistory
+          })
+        });
+
+        const data = await response.json();
+        removeTypingIndicator();
+
+        if (data.content && data.content[0]) {
+          const reply = data.content[0].text;
+          conversationHistory.push({ role: 'assistant', content: reply });
+          addAIMessage(reply);
+        } else if (data.error) {
+          addAIMessage('⚠️ Error: ' + (data.error.message || 'Kuch masla hua. Dobara koshish karein.'));
+        }
+
+      } catch (err) {
+        removeTypingIndicator();
+        addAIMessage('⚠️ Network error hua. Internet connection check karein ya API key verify karein.');
+        console.error(err);
+      }
+
+      isLoading = false;
+      sendBtn.disabled = false;
+      inputEl.focus();
+    }
+
+    function newChat() {
+      conversationHistory = [];
+      messagesDiv.innerHTML = '';
+      messagesDiv.style.display = 'none';
+      welcomeDiv.style.display = 'flex';
+    }
+  </script>
+
+</body>
+</html>
